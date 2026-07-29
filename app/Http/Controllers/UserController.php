@@ -36,18 +36,43 @@ class UserController extends Controller
             $query->where('is_approved', true);
         }
 
-        $users = $query->get()->map(function ($user) {
+        $userList = $query->with('roles')->get();
+
+        // Auto-assign role to approved users if they currently have no role assigned
+        foreach ($userList as $u) {
+            if ($u->is_approved && $u->roles->isEmpty()) {
+                if ($u->email === 'admin@simklinik.com') {
+                    $u->assignRole('super_admin');
+                } else {
+                    $u->assignRole('finance_staff');
+                }
+            }
+        }
+
+        $users = $userList->map(function ($user) {
+            $roleNames = $user->getRoleNames();
             return [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'is_approved' => (bool) $user->is_approved,
                 'created_at' => $user->created_at ? $user->created_at->format('d M Y H:i') : '-',
-                'roles' => $user->roles->pluck('name'),
+                'roles' => $roleNames,
+                'role' => $roleNames->first() ?? 'finance_staff',
             ];
         });
 
         $pendingCount = User::where('is_approved', false)->count();
+
+        $availableRoles = [
+            ['id' => 'super_admin', 'name' => 'Super Admin (Akses Penuh)'],
+            ['id' => 'finance_staff', 'name' => 'Staf Keuangan (Input Pendapatan & Pengeluaran)'],
+            ['id' => 'cashier', 'name' => 'Kasir (Input Pendapatan)'],
+            ['id' => 'manager', 'name' => 'Manajer (View & Approve)'],
+            ['id' => 'hr_staff', 'name' => 'Staf HR & Payroll'],
+            ['id' => 'doctor', 'name' => 'Dokter'],
+            ['id' => 'employee', 'name' => 'Karyawan'],
+        ];
 
         return Inertia::render('Users/Index', [
             'users' => $users,
@@ -56,19 +81,44 @@ class UserController extends Controller
                 'status' => $status,
             ],
             'pendingCount' => $pendingCount,
+            'availableRoles' => $availableRoles,
         ]);
     }
 
     /**
-     * Approve user account.
+     * Approve user account and assign selected role.
      */
-    public function approve(User $user): RedirectResponse
+    public function approve(Request $request, User $user): RedirectResponse
     {
         $this->authorizeAdmin();
 
+        $role = $request->input('role', 'finance_staff');
+        $user->syncRoles([$role]);
         $user->update(['is_approved' => true]);
 
-        return back()->with('success', "Akun {$user->name} ({$user->email}) telah berhasil disetujui!");
+        return back()->with('success', "Akun {$user->name} ({$user->email}) telah berhasil disetujui sebagai {$role}!");
+    }
+
+    /**
+     * Update user role.
+     */
+    public function updateRole(Request $request, User $user): RedirectResponse
+    {
+        $this->authorizeAdmin();
+
+        $request->validate([
+            'role' => 'required|string|in:super_admin,finance_staff,cashier,manager,hr_staff,doctor,employee',
+        ]);
+
+        $newRole = $request->input('role');
+
+        if ($user->email === 'admin@simklinik.com' && $newRole !== 'super_admin') {
+            return back()->with('error', 'Peran Administrator Utama tidak dapat diubah.');
+        }
+
+        $user->syncRoles([$newRole]);
+
+        return back()->with('success', "Peran untuk {$user->name} berhasil diperbarui menjadi {$newRole}.");
     }
 
     /**
@@ -111,3 +161,4 @@ class UserController extends Controller
         }
     }
 }
+

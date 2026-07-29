@@ -5,7 +5,17 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreExpenseRequest extends FormRequest
 {
-    public function authorize(): bool { return $this->user()->can('create expense'); }
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        if (!$user || !$user->is_approved) {
+            return false;
+        }
+
+        return $user->email === 'admin@simklinik.com' 
+            || $user->hasRole('super_admin') 
+            || $user->can('create expense');
+    }
 
     public function rules(): array
     {

@@ -91,6 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [\App\Http\Controllers\UserController::class, 'index'])->name('index');
         Route::post('/{user}/approve', [\App\Http\Controllers\UserController::class, 'approve'])->name('approve');
+        Route::post('/{user}/role', [\App\Http\Controllers\UserController::class, 'updateRole'])->name('update-role');
         Route::post('/{user}/reject', [\App\Http\Controllers\UserController::class, 'reject'])->name('reject');
         Route::delete('/{user}', [\App\Http\Controllers\UserController::class, 'destroy'])->name('destroy');
     });

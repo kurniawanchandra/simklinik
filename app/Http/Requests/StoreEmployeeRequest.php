@@ -5,7 +5,17 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreEmployeeRequest extends FormRequest
 {
-    public function authorize(): bool { return $this->user()->can('manage employees'); }
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        if (!$user || !$user->is_approved) {
+            return false;
+        }
+
+        return $user->email === 'admin@simklinik.com' 
+            || $user->hasRole('super_admin') 
+            || $user->can('manage employees');
+    }
 
     public function rules(): array
     {

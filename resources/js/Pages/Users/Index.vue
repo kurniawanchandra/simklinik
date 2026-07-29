@@ -1,16 +1,17 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import { Head, router } from '@inertiajs/vue3'
 import { 
   CheckCircleIcon, XCircleIcon, 
-  MagnifyingGlassIcon, ShieldCheckIcon, ClockIcon, TrashIcon
+  MagnifyingGlassIcon, ShieldCheckIcon, ClockIcon, TrashIcon, UserGroupIcon
 } from '@heroicons/vue/24/outline'
 
 const props = defineProps({
   users: Array,
   filters: Object,
   pendingCount: Number,
+  availableRoles: Array,
 })
 
 const search = ref(props.filters.search || '')
@@ -26,11 +27,17 @@ const applyFilter = (status = currentStatus.value) => {
 }
 
 const approveUser = (user) => {
-  if (confirm(`Setujui akun ${user.name} (${user.email})?`)) {
-    router.post(`/users/${user.id}/approve`, {}, {
+  if (confirm(`Setujui akun ${user.name} (${user.email}) dengan peran ${user.role}?`)) {
+    router.post(`/users/${user.id}/approve`, { role: user.role }, {
       preserveScroll: true,
     })
   }
+}
+
+const changeUserRole = (user, newRole) => {
+  router.post(`/users/${user.id}/role`, { role: newRole }, {
+    preserveScroll: true,
+  })
 }
 
 const rejectUser = (user) => {
@@ -52,13 +59,13 @@ const deleteUser = (user) => {
 
 <template>
   <AppLayout>
-    <Head title="Manajemen Pengguna & Persetujuan Akun - SIMKLINIK" />
+    <Head title="Manajemen Pengguna & Hak Akses - SIMKLINIK" />
 
     <template #header>
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 class="text-xl font-bold text-slate-800">Manajemen Pengguna & Persetujuan Akun</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Kelola akses akun dan setujui pendaftaran pengguna baru di SIMKLINIK.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Kelola akses akun, persetujuan pendaftaran, dan hak akses pengguna di SIMKLINIK.</p>
         </div>
 
         <div v-if="pendingCount > 0" class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-semibold animate-pulse">
@@ -132,7 +139,7 @@ const deleteUser = (user) => {
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <th class="py-3.5 px-4">Pengguna</th>
                 <th class="py-3.5 px-4">Email</th>
-                <th class="py-3.5 px-4">Tanggal Daftar</th>
+                <th class="py-3.5 px-4">Hak Akses / Peran</th>
                 <th class="py-3.5 px-4">Status Persetujuan</th>
                 <th class="py-3.5 px-4 text-right">Aksi</th>
               </tr>
@@ -163,15 +170,30 @@ const deleteUser = (user) => {
                           <ShieldCheckIcon class="w-3 h-3" /> Utama
                         </span>
                       </p>
-                      <p class="text-[11px] text-slate-400">ID: #{{ user.id }}</p>
+                      <p class="text-[11px] text-slate-400">ID: #{{ user.id }} • {{ user.created_at }}</p>
                     </div>
                   </div>
                 </td>
                 <td class="py-3.5 px-4 font-mono text-slate-600">
                   {{ user.email }}
                 </td>
-                <td class="py-3.5 px-4 text-slate-500">
-                  {{ user.created_at }}
+                <td class="py-3.5 px-4">
+                  <template v-if="user.email === 'admin@simklinik.com'">
+                    <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold px-2.5 py-1 rounded-xl">
+                      <UserGroupIcon class="w-3.5 h-3.5" /> Super Admin
+                    </span>
+                  </template>
+                  <template v-else>
+                    <select
+                      v-model="user.role"
+                      @change="changeUserRole(user, user.role)"
+                      class="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+                    >
+                      <option v-for="r in availableRoles" :key="r.id" :value="r.id">
+                        {{ r.name }}
+                      </option>
+                    </select>
+                  </template>
                 </td>
                 <td class="py-3.5 px-4">
                   <span 
