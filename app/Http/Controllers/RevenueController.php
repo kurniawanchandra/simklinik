@@ -51,10 +51,10 @@ class RevenueController extends Controller
 
     public function destroy(Revenue $revenue): \Illuminate\Http\RedirectResponse
     {
-        if ($revenue->status === 'posted') {
-            return back()->with('error', 'Pendapatan yang sudah di-post tidak dapat dihapus. Gunakan fitur Void.');
+        if ($revenue->journal_entry_id) {
+            \App\Models\JournalEntry::where('id', $revenue->journal_entry_id)->delete();
         }
         $revenue->delete();
-        return redirect()->route('revenues.index')->with('success', 'Pendapatan berhasil dihapus.');
+        return redirect()->route('revenues.index')->with('success', "Pendapatan {$revenue->reference_number} berhasil dihapus.");
     }
 }

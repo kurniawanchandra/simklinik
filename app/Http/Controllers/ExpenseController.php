@@ -188,9 +188,11 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense): \Illuminate\Http\RedirectResponse
     {
-        if ($expense->status === 'posted') return back()->with('error', 'Tidak dapat menghapus pengeluaran yang sudah di-post.');
+        if ($expense->journal_entry_id) {
+            \App\Models\JournalEntry::where('id', $expense->journal_entry_id)->delete();
+        }
         $expense->delete();
-        return redirect()->route('expenses.index')->with('success', 'Pengeluaran berhasil dihapus.');
+        return redirect()->route('expenses.index')->with('success', "Pengeluaran {$expense->reference_number} berhasil dihapus.");
     }
 
     // Petty Cash

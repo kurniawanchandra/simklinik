@@ -78,10 +78,28 @@ const postRevenue = (id) => {
   }
 }
 
-const deleteRevenue = (id) => {
-  if (confirm('Hapus transaksi ini?')) {
-    router.delete(`/revenue/${id}`, { preserveScroll: true })
-  }
+const showDeleteModal = ref(false)
+const itemToDelete = ref(null)
+const deleteConfirmText = ref('')
+
+const openDeleteModal = (rev) => {
+  itemToDelete.value = rev
+  deleteConfirmText.value = ''
+  showDeleteModal.value = true
+}
+
+const confirmDeleteRevenue = () => {
+  if (deleteConfirmText.value.trim() !== 'DELETE') return
+  if (!itemToDelete.value) return
+
+  router.delete(`/revenue/${itemToDelete.value.id}`, {
+    preserveScroll: true,
+    onSuccess: () => {
+      showDeleteModal.value = false
+      itemToDelete.value = null
+      deleteConfirmText.value = ''
+    }
+  })
 }
 
 // Dynamic preview split based on selected unit
@@ -204,11 +222,9 @@ const previewSplit = () => {
                       class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-lg hover:bg-emerald-700 font-medium"
                     >Post</button>
                     <button
-                      v-if="rev.status === 'draft'"
-                      @click="deleteRevenue(rev.id)"
-                      class="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50"
+                      @click="openDeleteModal(rev)"
+                      class="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 rounded-lg hover:bg-red-50"
                     >Hapus</button>
-                    <span v-if="rev.status === 'posted'" class="text-xs text-slate-400">—</span>
                   </div>
                 </td>
               </tr>
@@ -340,6 +356,66 @@ const previewSplit = () => {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Delete Confirmation Modal -->
+    <Teleport to="body">
+      <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showDeleteModal = false"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div class="p-6 space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+              <div class="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Konfirmasi Hapus Pendapatan</h3>
+                <p class="text-xs text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
+              </div>
+            </div>
+
+            <div v-if="itemToDelete" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700">
+              <p><span class="text-slate-400">No. Referensi:</span> <strong>{{ itemToDelete.reference_number }}</strong></p>
+              <p><span class="text-slate-400">Pasien/Keterangan:</span> {{ itemToDelete.patient_name || itemToDelete.service_description }}</p>
+              <p><span class="text-slate-400">Total Pembayaran:</span> <strong class="text-red-600">{{ formatCurrency(itemToDelete.total_amount) }}</strong></p>
+              <p v-if="itemToDelete.status === 'posted'" class="text-[11px] text-amber-700 font-semibold mt-1">⚠️ Transaksi ini sudah ter-post. Menghapusnya juga akan menghapus jurnal akuntansi terkait.</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700">
+                Ketik <span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-mono font-bold">DELETE</span> untuk mengonfirmasi:
+              </label>
+              <input
+                v-model="deleteConfirmText"
+                type="text"
+                placeholder="Ketik DELETE di sini"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 uppercase font-mono tracking-wider"
+                @keyup.enter="confirmDeleteRevenue"
+              />
+            </div>
+
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="showDeleteModal = false"
+                class="flex-1 border border-slate-300 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-50 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                @click="confirmDeleteRevenue"
+                :disabled="deleteConfirmText.trim() !== 'DELETE'"
+                class="flex-1 bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition"
+              >
+                Hapus Permanen
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </Teleport>
