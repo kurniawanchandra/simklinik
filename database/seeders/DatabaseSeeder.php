@@ -23,8 +23,10 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Administrator SIMKLINIK',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'is_approved' => true,
             ]
         );
+        $admin->update(['is_approved' => true]);
         $admin->assignRole('super_admin');
 
         $kasir = User::firstOrCreate(
@@ -33,8 +35,10 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Kasir Utama',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'is_approved' => true,
             ]
         );
+        $kasir->update(['is_approved' => true]);
         $kasir->assignRole('cashier');
 
         // Create work shifts

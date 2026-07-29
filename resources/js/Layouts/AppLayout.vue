@@ -28,6 +28,7 @@ const navigation = [
     key: 'master',
     children: [
       { name: 'Unit & Poli Layanan', href: '/master/service-units' },
+      { name: 'Persetujuan & User', href: '/users' },
     ]
   },
   {

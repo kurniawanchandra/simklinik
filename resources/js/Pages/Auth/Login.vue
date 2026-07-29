@@ -10,8 +10,8 @@ defineProps({
 })
 
 const form = useForm({
-  email: 'admin@simklinik.com',
-  password: 'password',
+  email: '',
+  password: '',
   remember: false,
 })
 
@@ -19,11 +19,6 @@ const submit = () => {
   form.post(route('login'), {
     onFinish: () => form.reset('password'),
   })
-}
-
-const fillDemo = (email, password = 'password') => {
-  form.email = email
-  form.password = password
 }
 </script>
 
@@ -95,29 +90,6 @@ const fillDemo = (email, password = 'password') => {
           {{ form.processing ? 'Memproses...' : 'Masuk ke Sistem' }}
         </button>
       </form>
-
-      <!-- Quick Demo Login Helpers -->
-      <div class="pt-4 border-t border-slate-700/60 space-y-2">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Demo Quick Login:</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            @click="fillDemo('admin@simklinik.com')"
-            class="text-left bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-lg p-2 transition-colors"
-          >
-            <p class="text-xs font-semibold text-emerald-400">Administrator</p>
-            <p class="text-[10px] text-slate-400 truncate">admin@simklinik.com</p>
-          </button>
-          <button
-            type="button"
-            @click="fillDemo('kasir@simklinik.com')"
-            class="text-left bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-lg p-2 transition-colors"
-          >
-            <p class="text-xs font-semibold text-blue-400">Kasir Klinik</p>
-            <p class="text-[10px] text-slate-400 truncate">kasir@simklinik.com</p>
-          </button>
-        </div>
-      </div>
 
       <div class="text-center pt-2">
         <p class="text-xs text-slate-400">

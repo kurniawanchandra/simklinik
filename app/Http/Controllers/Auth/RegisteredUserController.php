@@ -41,12 +41,11 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'is_approved' => false,
         ]);
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('login'))->with('status', 'Pendaftaran berhasil! Akun Anda membutuhkan persetujuan dari Administrator (admin@simklinik.com) sebelum dapat masuk ke sistem.');
     }
 }

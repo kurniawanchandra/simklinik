@@ -50,6 +50,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user->email !== 'admin@simklinik.com' && ! $user->is_approved) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda belum disetujui oleh Administrator (admin@simklinik.com). Silakan hubungi admin untuk aktivasi akun.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
