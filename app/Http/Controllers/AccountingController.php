@@ -75,6 +75,43 @@ class AccountingController extends Controller
         return redirect()->route('accounting.journals')->with('success', "Jurnal {$entry->reference_number} berhasil disimpan dan di-post.");
     }
 
+    public function updateJournal(Request $request, JournalEntry $journalEntry): \Illuminate\Http\RedirectResponse
+    {
+        $data = $request->validate([
+            'entry_date' => 'required|date',
+            'description' => 'required|string|max:500',
+            'lines' => 'required|array|min:2',
+            'lines.*.account_id' => 'required|exists:chart_of_accounts,id',
+            'lines.*.debit' => 'required|numeric|min:0',
+            'lines.*.credit' => 'required|numeric|min:0',
+            'lines.*.description' => 'nullable|string|max:255',
+        ]);
+
+        $totalDebit = array_sum(array_column($data['lines'], 'debit'));
+        $totalCredit = array_sum(array_column($data['lines'], 'credit'));
+
+        if (abs($totalDebit - $totalCredit) > 0.01) {
+            return back()->with('error', "Jurnal tidak seimbang (Unbalanced)! Total Debit: Rp " . number_format($totalDebit) . ", Total Kredit: Rp " . number_format($totalCredit));
+        }
+
+        $this->service->updateJournalEntry(
+            $journalEntry,
+            $data['lines'],
+            $data['description'],
+            \Carbon\Carbon::parse($data['entry_date'])
+        );
+
+        return redirect()->route('accounting.journals')->with('success', "Jurnal {$journalEntry->reference_number} berhasil diperbarui.");
+    }
+
+    public function destroyJournal(JournalEntry $journalEntry): \Illuminate\Http\RedirectResponse
+    {
+        $ref = $journalEntry->reference_number;
+        $this->service->deleteJournalEntry($journalEntry);
+
+        return redirect()->route('accounting.journals')->with('success', "Jurnal {$ref} berhasil dihapus.");
+    }
+
     public function balanceSheet(Request $request): Response
     {
         $periodType = $request->input('period_type', 'monthly');

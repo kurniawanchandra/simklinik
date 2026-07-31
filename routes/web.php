@@ -63,6 +63,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/coa', [AccountingController::class, 'coaIndex'])->name('coa');
         Route::get('/journals', [AccountingController::class, 'journalIndex'])->name('journals');
         Route::post('/journals', [AccountingController::class, 'storeJournal'])->name('journals.store');
+        Route::put('/journals/{journalEntry}', [AccountingController::class, 'updateJournal'])->name('journals.update');
+        Route::delete('/journals/{journalEntry}', [AccountingController::class, 'destroyJournal'])->name('journals.destroy');
         Route::get('/reports/balance-sheet', [AccountingController::class, 'balanceSheet'])->name('balance-sheet');
         Route::get('/reports/balance-sheet/print', [AccountingController::class, 'printBalanceSheet'])->name('balance-sheet.print');
         Route::get('/reports/profit-loss', [AccountingController::class, 'profitLoss'])->name('profit-loss');

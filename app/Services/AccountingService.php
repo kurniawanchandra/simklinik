@@ -60,6 +60,53 @@ class AccountingService
         });
     }
 
+    public function updateJournalEntry(
+        JournalEntry $entry,
+        array $lines,
+        string $description,
+        Carbon|string|null $date = null
+    ): JournalEntry {
+        if (is_string($date)) {
+            $date = Carbon::parse($date);
+        }
+        return DB::transaction(function () use ($entry, $lines, $description, $date) {
+            $totalDebit = collect($lines)->sum('debit');
+            $totalCredit = collect($lines)->sum('credit');
+
+            if (abs($totalDebit - $totalCredit) > 0.01) {
+                throw new \InvalidArgumentException("Jurnal tidak seimbang! Debit: {$totalDebit}, Credit: {$totalCredit}");
+            }
+
+            $entry->update([
+                'entry_date' => $date ?? $entry->entry_date,
+                'description' => $description,
+            ]);
+
+            // Delete old lines and re-create updated lines
+            $entry->lines()->delete();
+
+            foreach ($lines as $line) {
+                JournalLine::create([
+                    'journal_entry_id' => $entry->id,
+                    'chart_of_account_id' => $line['account_id'],
+                    'description' => $line['description'] ?? $description,
+                    'debit' => $line['debit'] ?? 0,
+                    'credit' => $line['credit'] ?? 0,
+                ]);
+            }
+
+            return $entry->fresh('lines');
+        });
+    }
+
+    public function deleteJournalEntry(JournalEntry $entry): void
+    {
+        DB::transaction(function () use ($entry) {
+            $entry->lines()->delete();
+            $entry->delete();
+        });
+    }
+
     public function postEntry(JournalEntry $entry): void
     {
         if ($entry->status !== 'draft') {
@@ -197,16 +244,16 @@ class AccountingService
 
         $accountsByType = function (string $type) use ($currTotals, $prevTotals): array {
             $accounts = ChartOfAccount::where('type', $type)->where('is_active', true)->orderBy('code')->get();
-            return $accounts->map(function ($acc) use ($currTotals, $prevTotals) {
+            return $accounts->map(function ($acc) use ($currTotals, $prevTotals, $type) {
                 $currLine = $currTotals->get($acc->id);
                 $d = (float)($currLine->total_debit ?? 0);
                 $c = (float)($currLine->total_credit ?? 0);
-                $balance = $acc->normal_balance === 'debit' ? $d - $c : $c - $d;
+                $balance = ($type === 'asset' || $type === 'expense') ? ($d - $c) : ($c - $d);
 
                 $prevLine = $prevTotals->get($acc->id);
                 $pd = (float)($prevLine->total_debit ?? 0);
                 $pc = (float)($prevLine->total_credit ?? 0);
-                $prevBalance = $acc->normal_balance === 'debit' ? $pd - $pc : $pc - $pd;
+                $prevBalance = ($type === 'asset' || $type === 'expense') ? ($pd - $pc) : ($pc - $pd);
 
                 return [
                     'code' => $acc->code,
