@@ -191,14 +191,15 @@ class DummyDataSeeder extends Seeder
         $riUnit = $units->where('code', 'inpatient')->first();
         $farUnit = $units->where('code', 'pharmacy')->first();
 
-        // 2. Generate Transactions Starting From April 9, 2026 to July 29, 2026
-        $this->command->info('2. Generating Pendapatan & Pengeluaran (Mulai 9 April 2026 - Juli 2026)...');
+        // 2. Generate Transactions Starting From April 9, 2026 to August 12, 2026
+        $this->command->info('2. Generating Pendapatan & Pengeluaran (Mulai 9 April 2026 - Agustus 2026)...');
 
         $months = [
             ['year' => 2026, 'month' => 4, 'name' => 'April 2026 (Mulai 9 April)', 'start_day' => 9, 'end_day' => 30],
             ['year' => 2026, 'month' => 5, 'name' => 'Mei 2026', 'start_day' => 1, 'end_day' => 31],
             ['year' => 2026, 'month' => 6, 'name' => 'Juni 2026', 'start_day' => 1, 'end_day' => 30],
-            ['year' => 2026, 'month' => 7, 'name' => 'Juli 2026', 'start_day' => 1, 'end_day' => 29],
+            ['year' => 2026, 'month' => 7, 'name' => 'Juli 2026', 'start_day' => 1, 'end_day' => 31],
+            ['year' => 2026, 'month' => 8, 'name' => 'Agustus 2026', 'start_day' => 1, 'end_day' => 12],
         ];
 
         $patients = [

@@ -32,6 +32,10 @@ const statusColor = {
 }
 
 const applyFilters = () => router.get('/accounting/journals', filters, { preserveState: true, replace: true })
+const resetFilters = () => {
+  Object.assign(filters, { search: '', status: '', source_type: '', date_from: '', date_to: '' })
+  applyFilters()
+}
 
 const toggleExpand = (id) => {
   expandedEntry.value = expandedEntry.value === id ? null : id
@@ -225,8 +229,29 @@ const submitJournal = () => {
       <!-- Filters -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 flex gap-3 items-end flex-wrap">
         <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Cari Transaksi / Akun</label>
+          <input
+            v-model="filters.search"
+            @keyup.enter="applyFilters"
+            type="text"
+            placeholder="No. Jurnal, Keterangan, Akun..."
+            class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-60 focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Sumber Jurnal</label>
+          <select v-model="filters.source_type" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500">
+            <option value="">Semua Sumber</option>
+            <option value="Revenue">Pendapatan (Revenue)</option>
+            <option value="Expense">Pengeluaran (Expense)</option>
+            <option value="Payroll">Penggajian (Payroll)</option>
+            <option value="Capital">Setoran Modal (Capital)</option>
+            <option value="Manual">Jurnal Manual</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Status</label>
-          <select v-model="filters.status" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <select v-model="filters.status" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500">
             <option value="">Semua Status</option>
             <option value="posted">Posted</option>
             <option value="draft">Draft</option>
@@ -235,13 +260,14 @@ const submitJournal = () => {
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Dari Tanggal</label>
-          <input v-model="filters.date_from" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input v-model="filters.date_from" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Sampai Tanggal</label>
-          <input v-model="filters.date_to" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input v-model="filters.date_to" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500" />
         </div>
         <button @click="applyFilters" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Filter</button>
+        <button @click="resetFilters" class="border border-slate-300 hover:bg-slate-100 text-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition">Reset</button>
       </div>
 
       <!-- Journal Entries Table -->
@@ -323,6 +349,27 @@ const submitJournal = () => {
             </tr>
           </tbody>
         </table>
+
+        <!-- Pagination Navigation Bar -->
+        <div v-if="entries.last_page > 1" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50">
+          <p class="text-xs text-slate-500">
+            Menampilkan <span class="font-bold text-slate-800">{{ entries.from || 0 }}</span>–<span class="font-bold text-slate-800">{{ entries.to || 0 }}</span> dari <span class="font-bold text-slate-800">{{ entries.total }}</span> entri jurnal
+          </p>
+          <div class="flex items-center gap-1 overflow-x-auto">
+            <Link
+              v-for="(link, i) in entries.links"
+              :key="i"
+              :href="link.url || '#'"
+              v-html="link.label"
+              :class="[
+                'px-3 py-1 rounded-lg text-xs font-medium transition',
+                link.active ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100',
+                !link.url ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''
+              ]"
+              preserve-scroll
+            />
+          </div>
+        </div>
       </div>
     </div>
 

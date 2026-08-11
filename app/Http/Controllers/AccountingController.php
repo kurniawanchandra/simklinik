@@ -28,10 +28,23 @@ class AccountingController extends Controller
     public function journalIndex(Request $request): Response
     {
         $entries = JournalEntry::with(['lines.account', 'postedBy'])
+            ->when($request->search, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('reference_number', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhere('source_type', 'like', "%{$search}%")
+                        ->orWhereHas('lines.account', function ($a) use ($search) {
+                            $a->where('name', 'like', "%{$search}%")
+                              ->orWhere('code', 'like', "%{$search}%");
+                        });
+                });
+            })
             ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->when($request->source_type, fn($q) => $q->where('source_type', $request->source_type))
             ->when($request->date_from, fn($q) => $q->where('entry_date', '>=', $request->date_from))
             ->when($request->date_to, fn($q) => $q->where('entry_date', '<=', $request->date_to))
             ->latest('entry_date')
+            ->orderBy('id', 'desc')
             ->paginate(20)
             ->withQueryString();
 
@@ -39,7 +52,7 @@ class AccountingController extends Controller
 
         return Inertia::render('Accounting/Journals/Index', [
             'entries' => $entries,
-            'filters' => $request->only(['status', 'date_from', 'date_to']),
+            'filters' => $request->only(['search', 'status', 'source_type', 'date_from', 'date_to']),
             'accounts' => $accounts,
         ]);
     }
